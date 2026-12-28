@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="卷析" />
   <title>卷析 · PDF 试题与原稿答案提取平台（纯本地无 AI）</title>
-  <meta name="description" content="纯浏览器本地读取 PDF 试题与自带答案，不转接 AI、不上传文件、不编造详解；按原题顺序保留题号、题型、完整题干及 PDF 内答案，末尾自动汇总答案速查表。" />
+  <meta name="description" content="纯浏览器本地读取 PDF 试题与自带答案（支持文字版 CMap 解码与扫描版浏览器本地 OCR），不转接 AI、不上传文件、不编造详解。" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4e78'/%3E%3Ctext x='32' y='44' font-size='34' font-family='serif' font-weight='700' text-anchor='middle' fill='%23ffffff'%3E%E5%8D%B7%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%231d4e78'/%3E%3Ctext x='90' y='124' font-size='96' font-family='serif' font-weight='700' text-anchor='middle' fill='%23ffffff'%3E%E5%8D%B7%3C/text%3E%3C/svg%3E" />
   <style>
@@ -70,23 +70,14 @@
       -webkit-font-smoothing: antialiased;
     }
     .hdr {
-      position: sticky;
-      top: 0;
-      z-index: 30;
+      position: sticky; top: 0; z-index: 30;
       background: color-mix(in srgb, var(--bg) 92%, transparent);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
     }
     .hdr-inner {
-      max-width: 1000px;
-      margin: 0 auto;
-      padding: 12px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      max-width: 1000px; margin: 0 auto; padding: 12px 16px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
     }
     .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .mark {
@@ -122,6 +113,8 @@
     .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; }
     .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); font-weight: 600; }
     .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); color: var(--primary-ink); }
+    .btn-warn { background: var(--warn); border-color: var(--warn); color: #fff; font-weight: 600; }
+    .btn-warn:hover:not(:disabled) { opacity: 0.92; background: var(--warn); border-color: var(--warn); }
     .btn-ghost { background: transparent; border-color: transparent; color: var(--ink2); }
     .btn-ghost:hover:not(:disabled) { background: var(--bg-sub); border-color: transparent; }
     .tabs { display: flex; flex-wrap: wrap; gap: 7px; overflow-x: auto; }
@@ -182,7 +175,7 @@
     .ans-lbl { font-size: 12px; font-weight: 700; color: var(--ok); }
     .ans-bar.pending .ans-lbl { color: var(--muted); }
     .warn-box {
-      margin-top: 10px; padding: 10px 13px; border-radius: 8px;
+      margin-top: 10px; padding: 11px 14px; border-radius: 8px;
       background: var(--warn-bg); border: 1px solid var(--warn-bd); color: var(--warn); font-size: 13px;
     }
     .exp-box {
@@ -194,6 +187,21 @@
       background: var(--alt); border: 1px solid var(--border-s);
       display: flex; flex-direction: column; gap: 9px;
     }
+    details.debug-box {
+      border: 1px solid var(--border); border-radius: 10px; background: var(--alt); padding: 10px 13px;
+    }
+    details.debug-box summary {
+      cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink2); user-select: none;
+    }
+    .canvas-scroll {
+      max-height: 500px; overflow-y: auto; border: 1px solid var(--border);
+      border-radius: 10px; background: var(--bg-sub); padding: 12px;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    .canvas-page {
+      background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.12); max-width: 100%; border-radius: 4px;
+    }
+    .canvas-cap { font-size: 11.5px; color: var(--muted); }
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
     table { width: 100%; border-collapse: collapse; font-size: 13.5px; text-align: left; }
     th, td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -209,7 +217,7 @@
     .math-frac .den { padding: 1px 3px 0; }
     .highlight { border-color: var(--primary) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 24%, transparent); }
     .progress { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink2); }
-    .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border-s); border-top-color: var(--primary); animation: spin 0.75s linear infinite; }
+    .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border-s); border-top-color: var(--primary); animation: spin 0.75s linear infinite; flex-shrink: 0; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .hidden { display: none !important; }
     .toast { position: fixed; bottom: 22px; right: 20px; z-index: 60; background: var(--ink); color: var(--bg); padding: 9px 14px; border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
@@ -228,7 +236,7 @@
         <div class="mark" aria-hidden="true">卷</div>
         <div>
           <h1>卷析 · PDF 试题与原稿答案提取平台</h1>
-          <p class="sub">浏览器纯本地解析 · 不接入 AI / 不上传试题 · 严格提取 PDF 内答案 · 末尾速查表</p>
+          <p class="sub">浏览器纯本地解析（支持扫描版 OCR）· 不接入 AI / 不上传试题 · 严格提取 PDF 内答案</p>
         </div>
       </div>
       <div class="hdr-actions">
@@ -245,19 +253,19 @@
     <section class="card no-print" style="display:flex; flex-direction:column; gap:13px;">
       <div class="row">
         <div class="tabs" role="tablist">
-          <button id="mPdf" class="tab active" type="button" role="tab">上传 PDF（推荐 · iPad 直接用）</button>
+          <button id="mPdf" class="tab active" type="button" role="tab">上传 PDF（文字版 & 扫描版）</button>
           <button id="mPaste" class="tab" type="button" role="tab">粘贴文本提取</button>
           <button id="mDemo" class="tab" type="button" role="tab">查看示例卷</button>
         </div>
         <button id="resetBtn" class="btn btn-sm btn-ghost" type="button">恢复示例</button>
       </div>
 
-      <!-- PDF Upload Mode (in-browser pdf.js) -->
+      <!-- PDF Upload Mode -->
       <div id="pPdf" style="display:flex; flex-direction:column; gap:10px;">
         <div id="dropzone" class="dropzone" role="button" tabindex="0">
           <input id="pdfFile" type="file" accept="application/pdf,.pdf" class="hidden" />
           <p class="dropzone-title">点击选择试题 PDF（iPad 可直接从「文件」选取）</p>
-          <p class="dropzone-sub">文件仅在你当前设备的浏览器内存中解析，绝不上传至任何服务器</p>
+          <p class="dropzone-sub">文字版 PDF 立即提取；扫描全能王/拍照生成的图片型 PDF 可一键启用浏览器本地 OCR</p>
           <div id="pdfBadge" class="file-pill hidden"></div>
         </div>
 
@@ -273,7 +281,7 @@
             </div>
           </div>
           <div class="field">
-            <label>页码范围（可选）</label>
+            <label>页码范围（可选，扫描版 OCR 建议分批）</label>
             <div style="display:flex; gap:8px;">
               <input id="startPage" class="input" type="number" min="1" placeholder="起始页" />
               <input id="endPage" class="input" type="number" min="1" placeholder="结束页" />
@@ -283,10 +291,11 @@
 
         <div class="row" style="margin-top:4px;">
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button id="parsePdfBtn" class="btn btn-primary" type="button">本地提取原题与答案</button>
-            <button id="previewPdfBtn" class="btn hidden" type="button">展开原 PDF 对照</button>
+            <button id="parsePdfBtn" class="btn btn-primary" type="button">提取原题与答案</button>
+            <button id="ocrPdfBtn" class="btn btn-warn" type="button" title="针对扫描全能王/拍照图片 PDF，在当前设备浏览器本地识别文字">扫描版？本地 OCR 识别</button>
+            <button id="previewPdfBtn" class="btn hidden" type="button">展开原 PDF 页面</button>
           </div>
-          <span id="pdfLibHint" style="font-size:12px; color:var(--muted);">使用 PDF.js 在本地读取 PDF（不调用 AI）</span>
+          <span id="pdfLibHint" style="font-size:12px; color:var(--muted);">已启用中文 CMap 字体解码；全程本地处理不上传</span>
         </div>
 
         <div id="pdfProgress" class="progress hidden">
@@ -294,20 +303,20 @@
           <span id="pdfProgressText">正在本地读取 PDF 页面…</span>
         </div>
 
-        <iframe id="pdfFrame" title="原 PDF 预览" class="hidden" style="width:100%; height:360px; border:1px solid var(--border); border-radius:9px; background:#e5e5e5;"></iframe>
+        <!-- Canvas PDF Viewer (works reliably for multi-page PDFs on iPad Safari!) -->
+        <div id="pdfCanvasWrap" class="canvas-scroll hidden"></div>
       </div>
 
       <!-- Paste Text Mode -->
       <div id="pPaste" class="hidden" style="display:flex; flex-direction:column; gap:9px;">
         <input id="pasteTitle" class="input" type="text" placeholder="试卷标题（可选）" />
-        <textarea id="pasteInput" class="textarea" placeholder="直接粘贴从 PDF 复制的试题与参考答案：&#10;&#10;一、选择题&#10;1. 函数 f(x) = sin(x)/x 在 x=0 处的间断点类型是（ ）。&#10;A. 无穷  B. 可去  C. 跳跃  D. 振荡&#10;&#10;二、判断题&#10;1. 连续函数一定可导。&#10;&#10;参考答案&#10;一、选择题&#10;1. B&#10;二、判断题&#10;1. ×"></textarea>
+        <textarea id="pasteInput" class="textarea" placeholder="直接粘贴从 PDF 复制的试题与参考答案：&#10;&#10;一、选择题&#10;1. 函数 f(x) = sin(x)/x 在 x=0 处的间断点类型是（ ）。&#10;A. 无穷  B. 可去  C. 跳跃  D. 振荡&#10;&#10;二、判断题&#10;（1）连续函数一定可导。&#10;&#10;参考答案&#10;1. B&#10;2. ×"></textarea>
         <div class="row">
           <button id="runParseBtn" class="btn btn-primary" type="button">立即本地提取</button>
-          <span style="font-size:12px; color:var(--muted);">支持 `1-5: ABCDA`、`1. B 2. C`、`【答案】`、`（√）` 及分大题重启编号</span>
+          <span style="font-size:12px; color:var(--muted);">支持 `1.`、`1、`、`（1）`、`[1]`、`①`、`第1题`、`1-5: ABCDA`、`【答案】`</span>
         </div>
       </div>
 
-      <!-- Error Notice -->
       <div id="errBox" class="warn-box hidden"></div>
     </section>
 
@@ -320,8 +329,25 @@
         </div>
         <div id="stats" style="display:flex; flex-wrap:wrap; gap:14px; font-size:13.5px;"></div>
       </div>
+
       <div id="fileWarnBox" class="warn-box hidden"></div>
+      <div id="ocrSuggestBox" class="warn-box hidden" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <span id="ocrSuggestText"></span>
+        <button id="ocrQuickBtn" class="btn btn-sm btn-warn no-print" type="button">一键本地 OCR 识别（中文+英文）</button>
+      </div>
       <div id="alertBox" class="warn-box hidden"></div>
+
+      <!-- Diagnostic Raw Extracted Text Box -->
+      <details id="debugBox" class="debug-box hidden no-print">
+        <summary id="debugSummary">查看提取到的原始文本（排查识别结果 / 手动微调后重拆）</summary>
+        <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
+          <textarea id="rawDebugText" class="textarea mono" style="min-height:150px; font-size:12px;"></textarea>
+          <div class="row">
+            <button id="reparseRawBtn" class="btn btn-sm btn-primary" type="button">按上面文本重新拆题</button>
+            <span style="font-size:12px; color:var(--muted);">如果 PDF 没自动认出题号，可以在这里直接检查原文字或补上“1.”、“参考答案”标题再重拆。</span>
+          </div>
+        </div>
+      </details>
     </section>
 
     <!-- Filters -->
@@ -364,7 +390,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <!-- PDF.js (UMD build for wide iPad Safari compatibility; runs strictly locally in browser memory) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script>
     (() => {
@@ -375,7 +400,7 @@
           "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
       } else {
         const hint = document.getElementById("pdfLibHint");
-        if (hint) hint.textContent = "PDF 解析组件暂未加载（请检查网络），仍可使用「粘贴文本提取」。";
+        if (hint) hint.textContent = "PDF.js 暂未加载（请检查网络），仍可使用「粘贴文本提取」。";
       }
 
       const SRC = {
@@ -388,8 +413,11 @@
 
       const DEMO = {
         exam_title: "高等数学与数据结构模拟卷（本地提取示例）",
-        summary: "不转接 AI、不生成解析：仅保留原题顺序、题号、题型、完整题目及 PDF 内自带答案。可直接点击上方「上传 PDF」处理你自己的试卷。",
-        warnings: ["示例说明：第 3 页含 1 张嵌入图片，纯本地解析无法识别图片内容，已标明题号提示手动补充。"],
+        summary: "不转接 AI、不生成解析：仅保留原题顺序、题号、题型、完整题目及 PDF 内自带答案。支持文字版 PDF（含中文 CMap 解码）及扫描全能王/拍照图片型 PDF 本地 OCR。",
+        warnings: [],
+        raw_text: "",
+        total_chars: 0,
+        scanned_count: 0,
         questions: [
           { order: 1, number: "一、1", section: "一、单项选择题", question_type: "选择题", page: 1, question_text: "函数 $f(x) = \\frac{\\sin x}{x}$ 在点 $x = 0$ 处的间断点类型是（ ）。", options: ["A. 无穷间断点", "B. 可去间断点", "C. 跳跃间断点", "D. 振荡间断点"], answer: "B", answer_source: "pdf_answer_section", explanation: "", needs_clarification: false, clarification_reason: "" },
           { order: 2, number: "一、2", section: "一、单项选择题", question_type: "选择题", page: 1, question_text: "对含有 $n$ 个节点的二叉排序树（BST，未平衡）执行查找，最坏情况下的时间复杂度为（ ）。", options: ["A. $O(1)$", "B. $O(\\log n)$", "C. $O(n)$", "D. $O(n \\log n)$"], answer: "C", answer_source: "pdf_answer_section", explanation: "", needs_clarification: false, clarification_reason: "" },
@@ -401,12 +429,9 @@
       };
 
       let data = JSON.parse(JSON.stringify(DEMO));
-      let activeFilter = "全部";
-      let query = "";
-      let editing = new Set();
-      let selectedPdf = null;
-      let selectedAnsPdf = null;
-      let pdfBlobUrl = null;
+      let activeFilter = "全部", query = "", editing = new Set();
+      let selectedPdf = null, selectedAnsPdf = null;
+      let tesseractLoaded = false;
       const attachedImgs = new Map();
 
       const SYM = {
@@ -438,7 +463,7 @@
       }
       function toast(m) {
         const el = document.getElementById("toast"); el.textContent = m; el.classList.add("show");
-        clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2300);
+        clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2400);
       }
       function setErr(msg) {
         const box = document.getElementById("errBox");
@@ -464,11 +489,97 @@
         applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
       });
 
-      /* ---------- Local PDF.js Text & Image-Op Extraction ---------- */
-      async function readPdfPagesInBrowser(file, startPage, endPage, onProgress) {
-        if (!window.pdfjsLib) throw new Error("PDF.js 尚未加载完成，请联网刷新页面或改用「粘贴文本提取」。");
+      /* ---------- PDF.js Smart CJK Line Reconstruction ---------- */
+      const CJK_RE = /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/;
+      function reconstructLines(items) {
+        const tokens = [];
+        for (const it of items) {
+          if (!it.str) continue;
+          const t = it.transform || [1, 0, 0, 12, 0, 0];
+          const x = t[4] || 0;
+          const y = t[5] || 0;
+          const h = Math.max(Math.abs(t[3] || 0), Math.abs(it.height || 0), 8);
+          const w = Math.abs(it.width || 0);
+          tokens.push({ str: it.str, x, y, w, h });
+        }
+        if (!tokens.length) return "";
+
+        // Sort top-to-bottom (descending y)
+        tokens.sort((a, b) => b.y - a.y || a.x - b.x);
+
+        // Cluster into horizontal rows with font-size-aware tolerance
+        const rows = [];
+        for (const tk of tokens) {
+          let row = null;
+          for (let i = rows.length - 1; i >= Math.max(0, rows.length - 5); i--) {
+            const tol = Math.max(4, Math.min(rows[i].h, tk.h) * 0.55);
+            if (Math.abs(rows[i].y - tk.y) <= tol) {
+              row = rows[i];
+              break;
+            }
+          }
+          if (!row) {
+            row = { y: tk.y, h: tk.h, items: [tk] };
+            rows.push(row);
+          } else {
+            row.items.push(tk);
+            row.h = Math.max(row.h, tk.h);
+          }
+        }
+
+        // Re-sort rows descending Y and items ascending X, joining cleanly without breaking CJK words
+        rows.sort((a, b) => b.y - a.y);
+        const lines = [];
+        for (const row of rows) {
+          row.items.sort((a, b) => a.x - b.x);
+          let line = "";
+          let prev = null;
+          for (const cur of row.items) {
+            const s = cur.str;
+            if (!s) continue;
+            if (prev !== null) {
+              const gap = cur.x - (prev.x + prev.w);
+              const unit = Math.max(prev.h, cur.h, 8);
+              const prevLast = line.slice(-1);
+              const curFirst = s[0];
+              const bothCjk = CJK_RE.test(prevLast) && CJK_RE.test(curFirst);
+              const isPunctBreak = /[，。；：？！、（）【】《》,.):：;；]/.test(curFirst) || /[（【《(]/.test(prevLast);
+              if (bothCjk || isPunctBreak) {
+                if (gap > unit * 0.85) line += " ";
+              } else if (gap > unit * 0.22 && prevLast !== " " && curFirst !== " ") {
+                line += " ";
+              }
+            }
+            line += s;
+            prev = cur;
+          }
+          const clean = line.replace(/\s+/g, " ").trim();
+          if (clean) lines.push(clean);
+        }
+        return lines.join("\n");
+      }
+
+      function compactCjk(str) {
+        // Turn "参 考 答 案" -> "参考答案", "一 、 单 项 选 择 题" -> "一、单项选择题"
+        return str
+          .replace(/([\u4e00-\u9fff])\s+([\u4e00-\u9fff])/g, "$1$2")
+          .replace(/([\u4e00-\u9fff])\s+([\u4e00-\u9fff])/g, "$1$2")
+          .replace(/([\u4e00-\u9fff\d])\s*([、．：:（）()【】])\s*/g, "$1$2");
+      }
+
+      async function openPdfDoc(file) {
+        if (!window.pdfjsLib) throw new Error("PDF.js 尚未加载完成，请刷新页面或改用「粘贴文本提取」。");
         const buf = await file.arrayBuffer();
-        const doc = await window.pdfjsLib.getDocument({ data: buf }).promise;
+        return await window.pdfjsLib.getDocument({
+          data: buf,
+          cMapUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/",
+          cMapPacked: true,
+          standardFontDataUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/",
+        }).promise;
+      }
+
+      async function readPdfPagesInBrowser(file, startPage, endPage, onProgress) {
+        const doc = await openPdfDoc(file);
         const total = doc.numPages;
         const s = Math.max(1, startPage || 1);
         const e = Math.min(total, endPage || total);
@@ -478,29 +589,8 @@
         for (let pno = s; pno <= e; pno++) {
           if (onProgress) onProgress(`正在读取第 ${pno} / ${e} 页（共 ${total} 页）…`);
           const page = await doc.getPage(pno);
-          const tc = await page.getTextContent();
-          // Reconstruct lines by Y coordinate grouping (handles multi-column lightly and preserves order)
-          const rows = [];
-          let curY = null, curLine = [];
-          for (const item of tc.items) {
-            if (!item.str) continue;
-            const y = Math.round(item.transform ? item.transform[5] : 0);
-            if (curY === null || Math.abs(y - curY) > 4) {
-              if (curLine.length) rows.push(curLine.join(" ").replace(/\s+/g, " ").trim());
-              curY = y;
-              curLine = [item.str];
-            } else {
-              curLine.push(item.str);
-            }
-            if (item.hasEOL) {
-              if (curLine.length) rows.push(curLine.join(" ").replace(/\s+/g, " ").trim());
-              curY = null;
-              curLine = [];
-            }
-          }
-          if (curLine.length) rows.push(curLine.join(" ").replace(/\s+/g, " ").trim());
-
-          // Count embedded image draw ops
+          const tc = await page.getTextContent({ normalizeWhitespace: false });
+          let text = reconstructLines(tc.items);
           let imgCount = 0;
           try {
             const ops = await page.getOperatorList();
@@ -508,24 +598,123 @@
             const imgOps = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject].filter(Boolean));
             for (const fn of ops.fnArray) if (imgOps.has(fn)) imgCount++;
           } catch {}
-
-          const text = rows.filter(Boolean).join("\n");
           const garbledCount = (text.match(/[\ufffd\uE000-\uF8FF]/g) || []).length;
           pages.push({ page_num: pno, text, image_count: imgCount, garbled_count: garbledCount });
         }
         return { pages, total };
       }
 
-      /* ---------- Local Rule Parser (shared for PDF pages & pasted text) ---------- */
+      /* ---------- Render PDF Pages to Canvas (Multi-page friendly on iPad Safari) ---------- */
+      async function renderPdfPreview(file, startPage, endPage) {
+        const wrap = document.getElementById("pdfCanvasWrap");
+        wrap.innerHTML = `<div class="progress"><div class="spinner"></div><span>正在渲染原 PDF 页面预览…</span></div>`;
+        wrap.classList.remove("hidden");
+        const doc = await openPdfDoc(file);
+        const s = Math.max(1, startPage || 1);
+        const e = Math.min(doc.numPages, endPage || Math.min(doc.numPages, s + 9));
+        wrap.innerHTML = "";
+        for (let pno = s; pno <= e; pno++) {
+          const page = await doc.getPage(pno);
+          const vp = page.getViewport({ scale: 1.25 });
+          const canvas = document.createElement("canvas");
+          canvas.width = vp.width;
+          canvas.height = vp.height;
+          canvas.className = "canvas-page";
+          const ctx = canvas.getContext("2d");
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          const cap = document.createElement("div");
+          cap.className = "canvas-cap";
+          cap.textContent = `第 ${pno} / ${doc.numPages} 页`;
+          wrap.appendChild(cap);
+          wrap.appendChild(canvas);
+        }
+        if (e < doc.numPages) {
+          const note = document.createElement("div");
+          note.className = "canvas-cap";
+          note.textContent = `仅预览前 ${e - s + 1} 页（可在「页码范围」指定其他页码）`;
+          wrap.appendChild(note);
+        }
+      }
+
+      /* ---------- Lazy-loaded Pure Local Browser OCR (Tesseract.js WASM, Zero AI API) ---------- */
+      function loadTesseract() {
+        if (window.Tesseract) return Promise.resolve(window.Tesseract);
+        return new Promise((resolve, reject) => {
+          const s = document.createElement("script");
+          s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+          s.crossOrigin = "anonymous";
+          s.onload = () => { tesseractLoaded = true; resolve(window.Tesseract); };
+          s.onerror = () => reject(new Error("无法加载本地 OCR 组件（请检查网络后重试）"));
+          document.head.appendChild(s);
+        });
+      }
+
+      async function ocrPdfFile(file, startPage, endPage, labelPrefix, onProgress) {
+        const Tesseract = await loadTesseract();
+        const doc = await openPdfDoc(file);
+        const total = doc.numPages;
+        const s = Math.max(1, startPage || 1);
+        const e = Math.min(total, endPage || total);
+        if (e < s) throw new Error("结束页码不能小于起始页码。");
+
+        if (onProgress) onProgress(`${labelPrefix}首次加载中文+英文 OCR 模型（约 2–3 MB，仅需一次）…`);
+        let curPageLabel = "";
+        const worker = await Tesseract.createWorker(["chi_sim", "eng"], 1, {
+          langPath: "https://tessdata.projectnaptha.com/4.0.0_fast",
+          logger: m => {
+            if (m.status === "recognizing text" && onProgress) {
+              onProgress(`${labelPrefix}${curPageLabel} 本地识别 ${Math.round((m.progress || 0) * 100)}%…`);
+            }
+          }
+        });
+
+        try {
+          const pages = [];
+          for (let pno = s; pno <= e; pno++) {
+            curPageLabel = `第 ${pno}/${e} 页`;
+            if (onProgress) onProgress(`${labelPrefix}渲染 ${curPageLabel} 图像…`);
+            const page = await doc.getPage(pno);
+            const vp = page.getViewport({ scale: 2.0 });
+            const canvas = document.createElement("canvas");
+            canvas.width = vp.width;
+            canvas.height = vp.height;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            const result = await worker.recognize(canvas);
+            const text = (result && result.data && result.data.text) ? result.data.text : "";
+            pages.push({ page_num: pno, text, image_count: 1, garbled_count: 0 });
+            canvas.width = 0; canvas.height = 0; // free memory on iPad
+          }
+          return { pages, total };
+        } finally {
+          await worker.terminate().catch(() => {});
+        }
+      }
+
+      /* ---------- Flexible Question & Answer Parser ---------- */
+      const CIRCLED_MAP = {
+        "①": "1", "②": "2", "③": "3", "④": "4", "⑤": "5",
+        "⑥": "6", "⑦": "7", "⑧": "8", "⑨": "9", "⑩": "10",
+        "⑪": "11", "⑫": "12", "⑬": "13", "⑭": "14", "⑮": "15",
+        "⑯": "16", "⑰": "17", "⑱": "18", "⑲": "19", "⑳": "20",
+      };
+
+      function normalizeCircled(line) {
+        return line.replace(/^([①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳])\s*/, (_, ch) => `${CIRCLED_MAP[ch]}. `);
+      }
+
       function parsePagesToExam(examPages, ansPages, defaultTitle) {
-        const ansHead = /^(?:第[一二三四五六七八九十百]+[部分章]\s*[:：、.\s]*)?(?:附[录件]?\s*[一二三\d]*\s*[:：、.\s]*)?(?:参考答案|标准答案|参考解答|试题答案|答案与解析|答案及解析|参考答案与解析|参考答案及解析|答案速查|答案部分|答案汇总|Answers?|Answer\s*Key)(?:\s*[（(][^）)]{0,20}[）)])?\s*[:：]?\s*$/i;
+        const ansHead = /^(?:第[一二三四五六七八九十百]+[部分章]\s*[:：、.\s]*)?(?:附[录件]?\s*[一二三\d]*\s*[:：、.\s]*)?(?:参考答案|标准答案|参考解答|试题答案|答案与解析|答案及解析|参考答案与解析|参考答案及解析|答案速查|答案部分|答案汇总|答案|Answers?|Answer\s*Key)(?:\s*[（(][^）)]{0,20}[）)])?\s*[:：]?\s*$/i;
         const secRe = /^([一二三四五六七八九十]+)\s*[、．.\s]\s*(.{1,60})$/;
-        const qRe = /^(?:第\s*(\d{1,3})\s*题[、．.:：\s]*|(\d{1,3})\s*([、．.）\)])\s*)(.*)$/;
+        // Matches: "1. ...", "1、...", "1) ...", "1: ...", "（1）...", "(1) ...", "[1] ...", "【1】...", "第1题...", "Q1...."
+        const qRe = /^(?:第\s*(\d{1,3})\s*题[、．.:：\s]*|[（(\[【]\s*(\d{1,3})\s*[）)\]】][、．.:：\s]*|[Qq]\s*(\d{1,3})\s*[、．.:：\s]+|(\d{1,3})\s*([、．.）\):：])\s*)(.*)$/;
         const rangeRe = /^(\d{1,3})\s*[-–—~～至到]\s*(\d{1,3})\s*[:：、.\s]\s*([A-H√×对错TF\s,，;；/]+)$/i;
         const pairRe = /(?:^|[\s　,，;；|])(\d{1,3})\s*[.．、）\):：]\s*([A-H]{1,6}|正确|错误|对|错|√|×|T|F)(?=$|[\s　,，;；|])/gi;
         const iAns = /^(?:【(?:参考|标准)?答案】|(?:参考|标准)?答案\s*[:：])\s*(.*)$/;
         const iExp = /^(?:【(?:解析|详解|解答|参考解答|分析)】|(?:解析|详解|解答|参考解答)\s*[:：]|解\s*[:：])\s*(.*)$/;
-        const optRe = /(?:^|\s+|[　\t]+)([A-H])\s*[.．、）\)]\s*/g;
+        const optRe = /(?:^|\s+|[　\t]+)[（(]?([A-H])[）)]?\s*[.．、）\):：]\s*/g;
         const brkRe = /[（(]\s*([A-H]{1,6}|正确|错误|对|错|√|×)\s*[）)]/i;
         const figRe = /如图|下图|上图|附图|图中|图示|右图|左图|电路图|曲线图|示意图|表格如下|下表/;
         const garbledRe = /[\ufffd\uE000-\uF8FF]/;
@@ -533,18 +722,20 @@
 
         const pageMap = new Map(examPages.map(p => [p.page_num, p]));
         const warnings = [];
-        const scanned = examPages.filter(p => p.text.trim().length < 25 && p.image_count > 0).map(p => p.page_num);
+        const totalChars = examPages.reduce((sum, p) => sum + p.text.replace(/\s+/g, "").length, 0);
+        const scannedPages = examPages.filter(p => p.text.replace(/\s+/g, "").length < 25 && p.image_count > 0).map(p => p.page_num);
         const withImg = examPages.filter(p => p.image_count > 0).map(p => p.page_num);
         const garbled = examPages.filter(p => p.garbled_count > 0).map(p => p.page_num);
-        if (scanned.length) warnings.push(`第 ${scanned.join(", ")} 页疑似扫描图片页（几乎没有可选文字），纯本地模式不含 OCR，请对照原稿手动补充。`);
+
+        if (scannedPages.length) warnings.push(`第 ${scannedPages.join(", ")} 页几乎没有可选文字（疑似扫描全能王/拍照图片页），请点击「一键本地 OCR 识别」。`);
         else if (withImg.length) warnings.push(`第 ${withImg.join(", ")} 页包含嵌入图片；涉及图形/公式图片的题号已标出提示核对。`);
-        if (garbled.length) warnings.push(`第 ${garbled.join(", ")} 页存在疑似特殊数学字体编码异常字符。`);
+        if (garbled.length) warnings.push(`第 ${garbled.join(", ")} 页存在特殊字体编码异常字符（若文本是乱码，可尝试点击「本地 OCR 识别」）。`);
 
         const flatten = pages => {
           const out = [];
           for (const p of pages) {
             for (const raw of p.text.split(/\r?\n/)) {
-              const s = raw.trim();
+              const s = normalizeCircled(raw.trim());
               if (!s) continue;
               if (/^[-—–]?\s*\d+\s*[-—–]?$/.test(s)) continue;
               if (/^第\s*\d+\s*页(?:\s*[/／共]\s*\d+\s*页?)?$/.test(s)) continue;
@@ -555,11 +746,13 @@
         };
 
         const allLines = flatten(examPages);
+        const rawJoined = allLines.map(x => x.text).join("\n");
+
         let qLines = allLines, aLines = [];
         if (ansPages && ansPages.length) {
           aLines = flatten(ansPages);
         } else {
-          const splitIdx = allLines.findIndex((lr, i) => i >= 1 && ansHead.test(lr.text));
+          const splitIdx = allLines.findIndex((lr, i) => i >= 1 && ansHead.test(compactCjk(lr.text)));
           if (splitIdx >= 0) {
             qLines = allLines.slice(0, splitIdx);
             aLines = allLines.slice(splitIdx + 1);
@@ -567,7 +760,7 @@
         }
 
         let title = defaultTitle;
-        if (qLines.length && !secRe.test(qLines[0].text) && !qRe.test(qLines[0].text) && qLines[0].text.length <= 60) {
+        if (qLines.length && !secRe.test(compactCjk(qLines[0].text)) && !qRe.test(qLines[0].text) && qLines[0].text.length <= 60) {
           title = qLines[0].text;
           qLines = qLines.slice(1);
         }
@@ -576,7 +769,8 @@
         const fA = () => { if (curA) { ansList.push(curA); curA = null; } };
         for (const lr of aLines) {
           const l = lr.text;
-          const sm = l.match(secRe); if (sm && infer(sm[2])) { fA(); aType = infer(sm[2]); continue; }
+          const lc = compactCjk(l);
+          const sm = lc.match(secRe); if (sm && infer(sm[2])) { fA(); aType = infer(sm[2]); continue; }
           const rm = l.match(rangeRe);
           if (rm) {
             fA(); const s = +rm[1], e = +rm[2], c = e - s + 1;
@@ -587,15 +781,16 @@
           const pm = [...l.matchAll(pairRe)];
           if (pm.length >= 2) { fA(); pm.forEach(m => ansList.push({ num: m[1], qtype: aType, ans: m[2], exp: "" })); continue; }
           const qm = l.match(qRe);
-          if (qm && !(qm[3] === "." && /^\d+/.test(qm[4] || ""))) {
+          if (qm && !(qm[5] === "." && /^\d+/.test(qm[6] || ""))) {
             fA();
-            const rest = (qm[4] || "").trim().replace(iAns, "$1");
+            const qNum = qm[1] || qm[2] || qm[3] || qm[4];
+            const rest = (qm[6] || "").trim().replace(iAns, "$1");
             const parts = rest.split(/(?:【(?:解析|详解|解答)】|(?:解析|详解|解答)\s*[:：])/);
-            curA = { num: qm[1] || qm[2], qtype: aType, ans: (parts[0] || "").trim(), exp: (parts[1] || "").trim() };
+            curA = { num: qNum, qtype: aType, ans: (parts[0] || "").trim(), exp: (parts[1] || "").trim() };
             continue;
           }
           if (curA) {
-            const am = l.match(iAns), em = l.match(iExp);
+            const am = lc.match(iAns), em = lc.match(iExp);
             if (am) curA.ans = (curA.ans + " " + am[1].trim()).trim();
             else if (em) curA.exp += (curA.exp ? "\n" : "") + em[1];
             else if (!curA.ans) curA.ans = l;
@@ -608,18 +803,20 @@
         const fQ = () => { if (curQ) qs.push(curQ); curQ = null; inE = false; };
         for (const lr of qLines) {
           const l = lr.text;
-          const sm = l.match(secRe);
-          if (sm && (infer(sm[2]) || /题|部分/.test(sm[2]))) { fQ(); curSec = l; secP = sm[1] + "、"; secT = infer(sm[2]); continue; }
+          const lc = compactCjk(l);
+          const sm = lc.match(secRe);
+          if (sm && (infer(sm[2]) || /题|部分/.test(sm[2]))) { fQ(); curSec = lc; secP = sm[1] + "、"; secT = infer(sm[2]); continue; }
           const qm = l.match(qRe);
-          const isDec = qm && qm[3] === "." && /^\d+(?:\s|$|[+\-*/=)])/.test(qm[4] || "");
+          const isDec = qm && qm[5] === "." && /^\d+(?:\s|$|[+\-*/=)])/.test(qm[6] || "");
           if (qm && !isDec && !inE) {
+            const qNum = qm[1] || qm[2] || qm[3] || qm[4];
             fQ();
-            curQ = { order: qs.length + 1, localNum: qm[1] || qm[2], number: secP + (qm[1] || qm[2]), section: curSec, secT, page: lr.page, raw: qm[4] ? [qm[4]] : [], ans: "", src: "missing", exp: "", hasGarbled: garbledRe.test(l) };
+            curQ = { order: qs.length + 1, localNum: qNum, number: secP + qNum, section: curSec, secT, page: lr.page, raw: qm[6] ? [qm[6]] : [], ans: "", src: "missing", exp: "", hasGarbled: garbledRe.test(l) };
             continue;
           }
           if (curQ) {
             if (garbledRe.test(l)) curQ.hasGarbled = true;
-            const am = l.match(iAns), em = l.match(iExp);
+            const am = lc.match(iAns), em = lc.match(iExp);
             if (am) {
               const parts = am[1].trim().split(/(?:【(?:解析|详解|解答)】|(?:解析|详解|解答)\s*[:：])/);
               curQ.ans = (parts[0] || "").trim(); curQ.src = "pdf_inline";
@@ -636,7 +833,8 @@
           const stemL = [], opts = []; let inO = false;
           for (const line of q.raw) {
             const ms = [...line.matchAll(optRe)];
-            if ((ms.length && ms[0].index === 0) || (inO && ms.length)) {
+            const validStart = ms.length && (ms[0].index === 0 || (inO));
+            if (validStart) {
               inO = true;
               if (ms[0].index > 0) {
                 const pre = line.slice(0, ms[0].index).trim();
@@ -678,7 +876,6 @@
           };
         });
 
-        // Sequential fallback if unmatched counts align exactly
         const unQ = out.filter(x => x.answer_source === "missing");
         const unA = ansList.filter((_, i) => !used.has(i));
         if (unQ.length && unQ.length === unA.length) {
@@ -697,13 +894,23 @@
           });
         }
 
-        if (!out.length) warnings.push("未识别出标准题号格式的试题（例如“1. ...”或“一、选择题”）。若 PDF 为扫描图片，可点「展开原 PDF 对照」查看。");
+        if (!out.length) {
+          warnings.push(
+            totalChars < 40
+              ? `该 PDF 仅提取到 ${totalChars} 个字符，很可能是扫描/拍照图片版 PDF（没有可选文字层），请点下方「一键本地 OCR 识别」。`
+              : `已提取到 ${totalChars} 个字符，但未匹配到标准题号格式（请展开下方「提取到的原始文本」查看并微调题号后重拆）。`
+          );
+        }
+
         const w = out.filter(x => x.answer_source !== "missing").length;
         const p = out.filter(x => x.needs_clarification).length;
         return {
           exam_title: title || "PDF 试题提取",
-          summary: `纯本地提取完成（不调用 AI、不生成详解）：共 ${out.length} 题，已提取答案 ${w} 题，待补充/核对 ${p} 题。`,
+          summary: `纯本地提取完成（不调用 AI）：共 ${examPages.length} 页 · ${totalChars} 字符 · 识别 ${out.length} 题 · 提取答案 ${w} 题 · 待补充/核对 ${p} 题。`,
           warnings,
+          raw_text: rawJoined,
+          total_chars: totalChars,
+          scanned_count: scannedPages.length,
           questions: out
         };
       }
@@ -747,6 +954,29 @@
           fw.innerHTML = data.warnings.map(x => `<div>• ${esc(x)}</div>`).join("");
         } else fw.classList.add("hidden");
 
+        // Show one-click local OCR button when scanned or 0 questions from a selected PDF
+        const ocrBox = document.getElementById("ocrSuggestBox");
+        if (selectedPdf && (data.scanned_count > 0 || (data.total_chars < 60 && qs.length === 0))) {
+          ocrBox.classList.remove("hidden");
+          document.getElementById("ocrSuggestText").textContent =
+            data.total_chars < 60
+              ? "检测到该 PDF 几乎没有可选文字（疑似扫描件/拍照 PDF），可直接启动浏览器本地 OCR（中文+英文，不上传服务器）。"
+              : `检测到有 ${data.scanned_count} 页可能是扫描图片页，可尝试启动浏览器本地 OCR 补充识别。`;
+        } else ocrBox.classList.add("hidden");
+
+        // Diagnostic raw text box
+        const dbg = document.getElementById("debugBox");
+        if (data.raw_text !== undefined && (data.raw_text.length > 0 || selectedPdf)) {
+          dbg.classList.remove("hidden");
+          document.getElementById("debugSummary").textContent =
+            `查看提取到的原始文本（共 ${data.total_chars ?? data.raw_text.length} 字符 · 可手动微调后重拆）`;
+          const ta = document.getElementById("rawDebugText");
+          if (document.activeElement !== ta) ta.value = data.raw_text || "";
+          if (qs.length === 0 && (data.raw_text || "").length > 0) dbg.open = true;
+        } else {
+          dbg.classList.add("hidden");
+        }
+
         const ab = document.getElementById("alertBox");
         if (p.length) {
           ab.classList.remove("hidden");
@@ -787,7 +1017,7 @@
             ${q.explanation ? `<div class="exp-box">${rich(q.explanation)}</div>` : ""}${editBox}
             ${!ed ? `<div style="display:flex; justify-content:flex-end; margin-top:10px;" class="no-print"><button class="btn btn-sm btn-ghost" data-ed="${q.order}">${q.needs_clarification ? "补充答案 / 截图" : "编辑 / 补充"}</button></div>` : ""}
           </article>`;
-        }).join("") || `<div class="card" style="text-align:center; color:var(--muted);">未匹配到题目，可核对格式或切换输入方式。</div>`;
+        }).join("") || `<div class="card" style="text-align:center; color:var(--muted);">${selectedPdf ? "暂未识别出题目。若是扫描件/拍照 PDF，请点上方橙色按钮「一键本地 OCR 识别」；若已有文字，请展开「查看提取到的原始文本」查看格式。" : "无匹配题目。"}</div>`;
 
         document.querySelectorAll("[data-ed]").forEach(b => b.addEventListener("click", () => { editing.add(+b.dataset.ed); render(); }));
         document.querySelectorAll("[data-cx]").forEach(b => b.addEventListener("click", () => { editing.delete(+b.dataset.cx); render(); }));
@@ -840,10 +1070,9 @@
         const badge = document.getElementById("pdfBadge");
         badge.textContent = `已选：${f.name}（${formatBytes(f.size)}）`;
         badge.classList.remove("hidden");
-        if (pdfBlobUrl) URL.revokeObjectURL(pdfBlobUrl);
-        pdfBlobUrl = URL.createObjectURL(f);
-        document.getElementById("pdfFrame").src = pdfBlobUrl;
         document.getElementById("previewPdfBtn").classList.remove("hidden");
+        document.getElementById("pdfCanvasWrap").classList.add("hidden");
+        document.getElementById("previewPdfBtn").textContent = "展开原 PDF 页面";
       };
       dz.addEventListener("click", () => pf.click());
       pf.addEventListener("change", () => pf.files && pickPdf(pf.files[0]));
@@ -863,36 +1092,85 @@
         document.getElementById("ansPdfLabel").textContent = "选择答案 PDF（可选）";
         document.getElementById("clearAnsPdfBtn").classList.add("hidden");
       });
-      document.getElementById("previewPdfBtn").addEventListener("click", e => {
-        const fr = document.getElementById("pdfFrame");
-        const hidden = fr.classList.toggle("hidden");
-        e.target.textContent = hidden ? "展开原 PDF 对照" : "收起原 PDF 对照";
-      });
 
-      document.getElementById("parsePdfBtn").addEventListener("click", async () => {
-        setErr("");
-        if (!selectedPdf) { setErr("请先点击上方选择一份 PDF 试题文件。"); return; }
-        const prog = document.getElementById("pdfProgress"), pTxt = document.getElementById("pdfProgressText"), btn = document.getElementById("parsePdfBtn");
+      document.getElementById("previewPdfBtn").addEventListener("click", async e => {
+        const wrap = document.getElementById("pdfCanvasWrap");
+        if (!wrap.classList.contains("hidden")) {
+          wrap.classList.add("hidden");
+          e.target.textContent = "展开原 PDF 页面";
+          return;
+        }
+        if (!selectedPdf) return;
+        e.target.textContent = "收起原 PDF 页面";
         const sp = parseInt(document.getElementById("startPage").value, 10) || undefined;
         const ep = parseInt(document.getElementById("endPage").value, 10) || undefined;
-        btn.disabled = true; prog.classList.remove("hidden");
+        try { await renderPdfPreview(selectedPdf, sp, ep); }
+        catch (err) { setErr(`预览失败：${err.message || err}`); }
+      });
+
+      async function runPdfExtract(useOcr) {
+        setErr("");
+        if (!selectedPdf) { setErr("请先点击上方选择一份 PDF 试题文件。"); return; }
+        const prog = document.getElementById("pdfProgress");
+        const pTxt = document.getElementById("pdfProgressText");
+        const b1 = document.getElementById("parsePdfBtn");
+        const b2 = document.getElementById("ocrPdfBtn");
+        const b3 = document.getElementById("ocrQuickBtn");
+        const sp = parseInt(document.getElementById("startPage").value, 10) || undefined;
+        const ep = parseInt(document.getElementById("endPage").value, 10) || undefined;
+
+        b1.disabled = b2.disabled = b3.disabled = true;
+        prog.classList.remove("hidden");
         try {
-          const examOut = await readPdfPagesInBrowser(selectedPdf, sp, ep, msg => pTxt.textContent = msg);
-          let ansPages = null;
-          if (selectedAnsPdf) {
-            const ansOut = await readPdfPagesInBrowser(selectedAnsPdf, undefined, undefined, msg => pTxt.textContent = `答案 PDF：${msg}`);
-            ansPages = ansOut.pages;
+          let examOut, ansPages = null;
+          if (useOcr) {
+            examOut = await ocrPdfFile(selectedPdf, sp, ep, "试题 ", msg => pTxt.textContent = msg);
+            if (selectedAnsPdf) {
+              const ansProbe = await readPdfPagesInBrowser(selectedAnsPdf, undefined, undefined, msg => pTxt.textContent = `答案 PDF：${msg}`);
+              const ansChars = ansProbe.pages.reduce((s, p) => s + p.text.replace(/\s+/g, "").length, 0);
+              if (ansChars < 40) {
+                ansPages = (await ocrPdfFile(selectedAnsPdf, undefined, undefined, "答案 ", msg => pTxt.textContent = msg)).pages;
+              } else {
+                ansPages = ansProbe.pages;
+              }
+            }
+          } else {
+            examOut = await readPdfPagesInBrowser(selectedPdf, sp, ep, msg => pTxt.textContent = msg);
+            if (selectedAnsPdf) {
+              ansPages = (await readPdfPagesInBrowser(selectedAnsPdf, undefined, undefined, msg => pTxt.textContent = `答案 PDF：${msg}`)).pages;
+            }
           }
+
           data = parsePagesToExam(examOut.pages, ansPages, selectedPdf.name.replace(/\.pdf$/i, ""));
           activeFilter = "全部"; query = ""; editing.clear();
           attachedImgs.forEach(u => URL.revokeObjectURL(u)); attachedImgs.clear();
           render();
-          toast(`提取完成，共 ${data.questions.length} 题`);
+          if (data.questions.length > 0) {
+            toast(`已识别 ${data.questions.length} 道题`);
+          } else if (!useOcr && data.total_chars < 60) {
+            toast("疑似扫描图片 PDF，请点「一键本地 OCR 识别」");
+          } else {
+            toast("已提取文本，请展开下方「原始文本」排查格式");
+          }
         } catch (err) {
-          setErr(`读取 PDF 失败：${err.message || err}`);
+          setErr(`${useOcr ? "本地 OCR 失败" : "读取 PDF 失败"}：${err.message || err}`);
         } finally {
-          btn.disabled = false; prog.classList.add("hidden");
+          b1.disabled = b2.disabled = b3.disabled = false;
+          prog.classList.add("hidden");
         }
+      }
+
+      document.getElementById("parsePdfBtn").addEventListener("click", () => runPdfExtract(false));
+      document.getElementById("ocrPdfBtn").addEventListener("click", () => runPdfExtract(true));
+      document.getElementById("ocrQuickBtn").addEventListener("click", () => runPdfExtract(true));
+
+      document.getElementById("reparseRawBtn").addEventListener("click", () => {
+        const raw = document.getElementById("rawDebugText").value;
+        const page = { page_num: 1, text: raw, image_count: 0, garbled_count: (raw.match(/[\ufffd\uE000-\uF8FF]/g) || []).length };
+        data = parsePagesToExam([page], null, data.exam_title);
+        activeFilter = "全部"; query = ""; editing.clear();
+        render();
+        toast(`重新拆题完成：${data.questions.length} 题`);
       });
 
       document.getElementById("runParseBtn").addEventListener("click", () => {
